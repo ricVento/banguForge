@@ -1,0 +1,16 @@
+# Documentos compilados
+*.pdf
+
+# Caché y entornos de Python
+__pycache__/
+*.py[cod]
+.venv/
+env/
+.env
+
+# Archivos del sistema y editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+node_modules/
