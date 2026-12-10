@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Shavian Anki Flashcards</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Inter for UI and Noto Sans Shavian for crisp Unicode rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Shavian&display=swap" rel="stylesheet">
+  <style>
+    /* Custom font classes and mobile touch ergonomics */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: manipulation; /* Prevents accidental double-tap zoom on mobile */
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .shavian-glyph {
+      font-family: 'Noto Sans Shavian', 'Segoe UI Historic', 'Apple Symbols', sans-serif;
+      line-height: 1.1;
+    }
+    /* Smooth subtle pop animation for card transitions and IPA reveal */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-reveal {
+      animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-[100dvh] w-full overflow-hidden flex flex-col justify-between">
+
+  <!-- Discreet Top Header with Progress Bar & Counters -->
+  <header class="w-full max-w-md mx-auto px-5 pt-5 pb-2 flex flex-col gap-2.5 shrink-0">
+    <div class="flex items-center justify-between text-xs font-semibold tracking-wide text-slate-500 uppercase">
+      <span>Shavian &rarr; IPA</span>
+      <div class="flex items-center gap-3">
+        <span id="remaining-counter" class="text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Remaining: 48</span>
+        <span id="completed-counter" class="text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">Done: 0</span>
+      </div>
+    </div>
+    <!-- Visual Progress Bar -->
+    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+      <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300 ease-out rounded-full" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- Main Study Area -->
+  <main id="study-container" class="flex-1 w-full max-w-md mx-auto px-5 py-4 flex flex-col items-center justify-center min-h-0">
+    <!-- Central White Flashcard -->
+    <div id="flashcard" class="w-full h-full max-h-[420px] bg-white rounded-3xl shadow-lg shadow-slate-200/80 border border-slate-100 flex flex-col items-center justify-center p-6 relative transition-transform duration-150">
+      
+      <!-- Subtle Category Badge (optional context after reveal) -->
+      <span id="card-category" class="absolute top-5 right-5 text-[11px] font-medium uppercase tracking-wider text-slate-400 opacity-0 transition-opacity duration-200">
+        Tall
+      </span>
+
+      <!-- Shavian Character Display -->
+      <div class="flex-1 flex items-center justify-center w-full">
+        <span id="shavian-char" class="shavian-glyph text-8xl sm:text-9xl text-slate-900 select-none">
+          𐑐
+        </span>
+      </div>
+
+      <!-- IPA Answer Container (Hidden until 'view' is pressed) -->
+      <div id="ipa-container" class="h-24 w-full flex flex-col items-center justify-center border-t border-slate-100 pt-3 hidden">
+        <span id="ipa-text" class="text-3xl sm:text-4xl font-bold text-blue-600 tracking-tight animate-reveal">
+          /p/
+        </span>
+        <span id="example-word" class="text-xs font-medium text-slate-400 mt-1 animate-reveal">
+          peep
+        </span>
+      </div>
+
+      <!-- Placeholder spacer when IPA is hidden so the character stays visually balanced -->
+      <div id="ipa-placeholder" class="h-24 w-full flex items-center justify-center border-t border-transparent pt-3">
+        <span class="text-xs font-medium text-slate-300 tracking-widest uppercase">Tap view to reveal</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Action Controls (again, view, next) -->
+  <footer id="controls-container" class="w-full max-w-md mx-auto px-5 pb-6 pt-2 shrink-0">
+    <div class="grid grid-cols-3 gap-3">
+      <!-- Again Button (Red) -->
+      <button 
+        id="btn-again" 
+        type="button"
+        class="h-16 rounded-2xl bg-rose-500 hover:bg-rose-600 active:bg-rose-700 active:scale-95 text-white font-bold text-base sm:text-lg shadow-md shadow-rose-500/25 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer"
+        aria-label="Again - move card to end of queue"
+      >
+        <span>again</span>
+      </button>
+
+      <!-- View Button (Blue) -->
+      <button 
+        id="btn-view" 
+        type="button"
+        class="h-16 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 active:scale-95 text-white font-bold text-base sm:text-lg shadow-md shadow-blue-600/25 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer"
+        aria-label="View - show IPA transcription"
+      >
+        <span>view</span>
+      </button>
+
+      <!-- Next Button (Green) -->
+      <button 
+        id="btn-next" 
+        type="button"
+        class="h-16 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 active:scale-95 text-white font-bold text-base sm:text-lg shadow-md shadow-emerald-500/25 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer"
+        aria-label="Next - mark card complete and advance"
+      >
+        <span>next</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Completion Screen (Hidden until queue is empty) -->
+  <section id="completion-screen" class="hidden flex-1 w-full max-w-md mx-auto px-6 py-8 flex-col items-center justify-center text-center animate-reveal">
+    <div class="w-full bg-white rounded-3xl shadow-lg shadow-slate-200/80 border border-slate-100 p-8 flex flex-col items-center">
+      <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-5 text-4xl font-bold">
+        ✓
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 mb-2">Session Complete!</h1>
+      <p class="text-sm text-slate-500 mb-8 leading-relaxed">
+        You have reviewed all 48 characters of the Shavian alphabet. Ready for another round?
+      </p>
+      <button 
+        id="btn-reload" 
+        type="button"
+        class="w-full h-16 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 active:scale-95 text-white font-bold text-lg shadow-lg shadow-blue-600/30 transition-all duration-150 cursor-pointer"
+      >
+        reload
+      </button>
+    </div>
+  </section>
+
+  <script>
+    /**
+     * Complete 48-character Shavian Alphabet Dataset
+     * Grouped standardly into Tall, Deep, Short, and Compound/Ligature letters.
+     * Each entry strictly includes `shavian` and `ipa` properties, plus helpful metadata.
+     */
+    const SHAVIAN_ALPHABET = [
+      // TALL LETTERS (1-10)
+      { shavian: '𐑐', ipa: '/p/', name: 'peep', category: 'Tall' },
+      { shavian: '𐑑', ipa: '/t/', name: 'tot', category: 'Tall' },
+      { shavian: '𐑒', ipa: '/k/', name: 'kick', category: 'Tall' },
+      { shavian: '𐑓', ipa: '/f/', name: 'fee', category: 'Tall' },
+      { shavian: '𐑔', ipa: '/θ/', name: 'thigh', category: 'Tall' },
+      { shavian: '𐑕', ipa: '/s/', name: 'so', category: 'Tall' },
+      { shavian: '𐑖', ipa: '/ʃ/', name: 'sure', category: 'Tall' },
+      { shavian: '𐑗', ipa: '/tʃ/', name: 'church', category: 'Tall' },
+      { shavian: '𐑘', ipa: '/j/', name: 'yea', category: 'Tall' },
+      { shavian: '𐑙', ipa: '/ŋ/', name: 'hung', category: 'Tall' },
+
+      // DEEP LETTERS (11-20)
+      { shavian: '𐑚', ipa: '/b/', name: 'bib', category: 'Deep' },
+      { shavian: '𐑛', ipa: '/d/', name: 'dead', category: 'Deep' },
+      { shavian: '𐑜', ipa: '/ɡ/', name: 'gag', category: 'Deep' },
+      { shavian: '𐑝', ipa: '/v/', name: 'vow', category: 'Deep' },
+      { shavian: '𐑞', ipa: '/ð/', name: 'they', category: 'Deep' },
+      { shavian: '𐑟', ipa: '/z/', name: 'zoo', category: 'Deep' },
+      { shavian: '𐑠', ipa: '/ʒ/', name: 'measure', category: 'Deep' },
+      { shavian: '𐑡', ipa: '/dʒ/', name: 'judge', category: 'Deep' },
+      { shavian: '𐑢', ipa: '/w/', name: 'woe', category: 'Deep' },
+      { shavian: '𐑣', ipa: '/h/', name: 'ha-ha', category: 'Deep' },
+
+      // SHORT LETTERS (21-40)
+      { shavian: '𐑤', ipa: '/l/', name: 'loll', category: 'Short' },
+      { shavian: '𐑥', ipa: '/m/', name: 'mime', category: 'Short' },
+      { shavian: '𐑦', ipa: '/ɪ/', name: 'if', category: 'Short' },
+      { shavian: '𐑧', ipa: '/ɛ/', name: 'egg', category: 'Short' },
+      { shavian: '𐑨', ipa: '/æ/', name: 'ash', category: 'Short' },
+      { shavian: '𐑩', ipa: '/ə/', name: 'ado', category: 'Short' },
+      { shavian: '𐑪', ipa: '/ɒ/', name: 'on', category: 'Short' },
+      { shavian: '𐑫', ipa: '/ʊ/', name: 'wool', category: 'Short' },
+      { shavian: '𐑬', ipa: '/aʊ/', name: 'out', category: 'Short' },
+      { shavian: '𐑭', ipa: '/ɑː/', name: 'ah', category: 'Short' },
+      { shavian: '𐑮', ipa: '/r/', name: 'roar', category: 'Short' },
+      { shavian: '𐑯', ipa: '/n/', name: 'nun', category: 'Short' },
+      { shavian: '𐑰', ipa: '/iː/', name: 'eat', category: 'Short' },
+      { shavian: '𐑱', ipa: '/eɪ/', name: 'age', category: 'Short' },
+      { shavian: '𐑲', ipa: '/aɪ/', name: 'ice', category: 'Short' },
+      { shavian: '𐑳', ipa: '/ʌ/', name: 'up', category: 'Short' },
+      { shavian: '𐑴', ipa: '/oʊ/', name: 'oak', category: 'Short' },
+      { shavian: '𐑵', ipa: '/uː/', name: 'ooze', category: 'Short' },
+      { shavian: '𐑶', ipa: '/ɔɪ/', name: 'oil', category: 'Short' },
+      { shavian: '𐑷', ipa: '/ɔː/', name: 'awe', category: 'Short' },
+
+      // COMPOUND / LIGATURE LETTERS (41-48)
+      { shavian: '𐑸', ipa: '/ɑːr/', name: 'are', category: 'Compound' },
+      { shavian: '𐑹', ipa: '/ɔːr/', name: 'or', category: 'Compound' },
+      { shavian: '𐑺', ipa: '/ɛər/', name: 'air', category: 'Compound' },
+      { shavian: '𐑻', ipa: '/ɜːr/', name: 'err', category: 'Compound' },
+      { shavian: '𐑼', ipa: '/ər/', name: 'array', category: 'Compound' },
+      { shavian: '𐑽', ipa: '/ɪər/', name: 'ear', category: 'Compound' },
+      { shavian: '𐑾', ipa: '/i.ə/', name: 'Ian', category: 'Compound' },
+      { shavian: '𐑿', ipa: '/juː/', name: 'yew', category: 'Compound' }
+    ];
+
+    // Application State
+    let studyQueue = [];
+    let completedCount = 0;
+    const totalCards = SHAVIAN_ALPHABET.length;
+
+    // DOM Elements
+    const studyContainer = document.getElementById('study-container');
+    const controlsContainer = document.getElementById('controls-container');
+    const completionScreen = document.getElementById('completion-screen');
+    const flashcard = document.getElementById('flashcard');
+
+    const shavianCharEl = document.getElementById('shavian-char');
+    const ipaContainerEl = document.getElementById('ipa-container');
+    const ipaPlaceholderEl = document.getElementById('ipa-placeholder');
+    const ipaTextEl = document.getElementById('ipa-text');
+    const exampleWordEl = document.getElementById('example-word');
+    const cardCategoryEl = document.getElementById('card-category');
+
+    const remainingCounterEl = document.getElementById('remaining-counter');
+    const completedCounterEl = document.getElementById('completed-counter');
+    const progressBarEl = document.getElementById('progress-bar');
+
+    const btnAgain = document.getElementById('btn-again');
+    const btnView = document.getElementById('btn-view');
+    const btnNext = document.getElementById('btn-next');
+    const btnReload = document.getElementById('btn-reload');
+
+    /**
+     * Fisher-Yates Shuffle Algorithm
+     * Returns a new randomly shuffled array without mutating the original source.
+     */
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    /**
+     * Updates the top progress bar and remaining/completed badges.
+     */
+    function updateStats() {
+      const remaining = studyQueue.length;
+      remainingCounterEl.textContent = `Remaining: ${remaining}`;
+      completedCounterEl.textContent = `Done: ${completedCount}`;
+      const progressPercent = (completedCount / totalCards) * 100;
+      progressBarEl.style.width = `${progressPercent}%`;
+    }
+
+    /**
+     * Hides the IPA answer and resets the card to its question state.
+     */
+    function hideAnswer() {
+      ipaContainerEl.classList.add('hidden');
+      ipaPlaceholderEl.classList.remove('hidden');
+      cardCategoryEl.classList.remove('opacity-100');
+      cardCategoryEl.classList.add('opacity-0');
+    }
+
+    /**
+     * Reveals the IPA transcription and metadata for the current flashcard.
+     */
+    function showAnswer() {
+      if (studyQueue.length === 0) return;
+      ipaPlaceholderEl.classList.add('hidden');
+      ipaContainerEl.classList.remove('hidden');
+      cardCategoryEl.classList.remove('opacity-0');
+      cardCategoryEl.classList.add('opacity-100');
+    }
+
+    /**
+     * Renders the current top card in the queue, or switches to the completion screen if empty.
+     */
+    function renderCurrentCard() {
+      updateStats();
+      hideAnswer();
+
+      if (studyQueue.length === 0) {
+        // Hide study UI and show completion screen
+        studyContainer.classList.add('hidden');
+        controlsContainer.classList.add('hidden');
+        completionScreen.classList.remove('hidden');
+        completionScreen.classList.add('flex');
+        return;
+      }
+
+      // Ensure study UI is visible
+      completionScreen.classList.add('hidden');
+      completionScreen.classList.remove('flex');
+      studyContainer.classList.remove('hidden');
+      controlsContainer.classList.remove('hidden');
+
+      // Populate current card data
+      const currentCard = studyQueue[0];
+      shavianCharEl.textContent = currentCard.shavian;
+      ipaTextEl.textContent = currentCard.ipa;
+      exampleWordEl.textContent = `"${currentCard.name}"`;
+      cardCategoryEl.textContent = currentCard.category;
+
+      // Subtle card feedback pop
+      flashcard.classList.remove('scale-[0.98]');
+      void flashcard.offsetWidth; // trigger reflow
+      flashcard.classList.add('animate-reveal');
+    }
+
+    /**
+     * Initializes or restarts the study session with a freshly shuffled deck.
+     */
+    function initSession() {
+      try {
+        studyQueue = shuffleArray(SHAVIAN_ALPHABET);
+        completedCount = 0;
+        renderCurrentCard();
+      } catch (error) {
+        console.error('Failed to initialize Shavian study session:', error);
+      }
+    }
+
+    // Event Listeners for Buttons
+    btnView.addEventListener('click', () => {
+      showAnswer();
+    });
+
+    btnAgain.addEventListener('click', () => {
+      if (studyQueue.length === 0) return;
+      // Remove current card from front and push to the back of the queue
+      const currentCard = studyQueue.shift();
+      studyQueue.push(currentCard);
+      renderCurrentCard();
+    });
+
+    btnNext.addEventListener('click', () => {
+      if (studyQueue.length === 0) return;
+      // Remove current card from queue and increment completed count
+      studyQueue.shift();
+      completedCount++;
+      renderCurrentCard();
+    });
+
+    btnReload.addEventListener('click', () => {
+      initSession();
+    });
+
+    // Optional Keyboard Shortcuts for Desktop Testing
+    document.addEventListener('keydown', (e) => {
+      if (studyQueue.length === 0) {
+        if (e.key === 'Enter' || e.key === ' ') initSession();
+        return;
+      }
+      if (e.key === ' ' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        showAnswer();
+      } else if (e.key === '1' || e.key === 'ArrowLeft') {
+        btnAgain.click();
+      } else if (e.key === '2' || e.key === 'ArrowRight' || e.key === 'Enter') {
+        btnNext.click();
+      }
+    });
+
+    // Start session on window load
+    window.addEventListener('DOMContentLoaded', initSession);
+  </script>
+</body>
+</html>
