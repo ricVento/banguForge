@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hiragana — Romaji</title>
+    
+    <!-- Tailwind CSS para diseño responsivo y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fuentes: Inter para la interfaz y Noto Sans JP para tipografía japonesa limpia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        jp: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between items-center p-4 sm:p-6 select-none antialiased">
+
+    <!-- Encabezado discreto con contador de tarjetas restantes -->
+    <header class="w-full max-w-md flex justify-between items-center pt-2 pb-4">
+        <div class="flex items-center space-x-2">
+            <span class="font-jp text-lg text-indigo-600 font-bold">ひらがな</span>
+            <h1 class="text-sm font-semibold tracking-wider uppercase text-slate-400">Hiragana → Romaji</h1>
+        </div>
+        
+        <!-- Contador de progreso en la cola -->
+        <div id="counter-badge" class="bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200/80 text-xs font-semibold text-slate-600 flex items-center space-x-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+            <span>Restantes: <strong id="remaining-count" class="text-slate-900">46</strong> / 46</span>
+        </div>
+    </header>
+
+    <!-- Área Central: Tarjeta blanca estilo Anki -->
+    <main class="w-full max-w-md flex-1 flex flex-col justify-center items-center my-2">
+        <div id="flashcard" class="w-full aspect-[4/5] max-h-[420px] bg-white rounded-3xl shadow-[0_10px_35px_-5px_rgba(15,23,42,0.08)] border border-slate-100 flex flex-col justify-center items-center p-8 relative transition-all duration-200">
+            
+            <!-- Vista activa de estudio -->
+            <div id="study-view" class="w-full h-full flex flex-col justify-center items-center text-center">
+                <!-- Carácter Hiragana en gran tamaño -->
+                <div class="flex-1 flex items-center justify-center">
+                    <span id="hiragana-char" class="font-jp font-medium text-8xl sm:text-9xl text-slate-900 leading-none transition-transform duration-200">
+                        あ
+                    </span>
+                </div>
+
+                <!-- Contenedor de respuesta (Romaji), oculto inicialmente sin transición de salida -->
+                <div id="answer-box" class="h-24 flex flex-col justify-center items-center invisible opacity-0 translate-y-2 pointer-events-none transition-none">
+                    <span id="romaji-text" class="text-4xl sm:text-5xl font-bold text-indigo-600 tracking-tight font-mono"></span>
+                    <span class="text-[11px] font-medium uppercase tracking-widest text-slate-400 mt-1.5">
+                        romaji
+                    </span>
+                </div>
+            </div>
+
+            <!-- Vista de sesión completada (oculta hasta vaciar la cola) -->
+            <div id="completed-view" class="hidden w-full h-full flex flex-col justify-center items-center text-center space-y-6">
+                <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl shadow-inner">
+                    ✓
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-2xl font-bold text-slate-800">¡Sesión completada!</h2>
+                    <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        Has repasado con éxito los 46 caracteres básicos del silabario Hiragana.
+                    </p>
+                </div>
+                <button id="btn-reload" type="button" class="w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
+                    reload
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Controles inferiores: Tres botones táctiles bien espaciados -->
+    <footer id="controls-footer" class="w-full max-w-md pt-4 pb-3">
+        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+            <!-- Botón AGAIN (Rojo) -->
+            <button id="btn-again" type="button" class="py-4 px-2 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-semibold text-base sm:text-lg shadow-md shadow-rose-200/80 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer">
+                <span>again</span>
+            </button>
+
+            <!-- Botón VIEW (Azul) -->
+            <button id="btn-view" type="button" class="py-4 px-2 rounded-2xl bg-blue-500 hover:bg-blue-600 active:scale-95 text-white font-semibold text-base sm:text-lg shadow-md shadow-blue-200/80 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer">
+                <span>view</span>
+            </button>
+
+            <!-- Botón NEXT (Verde) -->
+            <button id="btn-next" type="button" class="py-4 px-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-semibold text-base sm:text-lg shadow-md shadow-emerald-200/80 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer">
+                <span>next</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * Base de datos con los 46 caracteres básicos del silabario Hiragana
+         * mapeados a su lectura en Romaji según el archivo adjunto.
+         */
+        const hiragana = [
+            { char: 'あ', romaji: 'a' },
+            { char: 'い', romaji: 'i' },
+            { char: 'う', romaji: 'u' },
+            { char: 'え', romaji: 'e' },
+            { char: 'お', romaji: 'o' },
+            { char: 'か', romaji: 'ka' },
+            { char: 'き', romaji: 'ki' },
+            { char: 'く', romaji: 'ku' },
+            { char: 'け', romaji: 'ke' },
+            { char: 'こ', romaji: 'ko' },
+            { char: 'さ', romaji: 'sa' },
+            { char: 'し', romaji: 'shi' },
+            { char: 'す', romaji: 'su' },
+            { char: 'せ', romaji: 'se' },
+            { char: 'そ', romaji: 'so' },
+            { char: 'た', romaji: 'ta' },
+            { char: 'ち', romaji: 'chi' },
+            { char: 'つ', romaji: 'tsu' },
+            { char: 'て', romaji: 'te' },
+            { char: 'と', romaji: 'to' },
+            { char: 'な', romaji: 'na' },
+            { char: 'に', romaji: 'ni' },
+            { char: 'ぬ', romaji: 'nu' },
+            { char: 'ね', romaji: 'ne' },
+            { char: 'の', romaji: 'no' },
+            { char: 'は', romaji: 'ha' },
+            { char: 'ひ', romaji: 'hi' },
+            { char: 'ふ', romaji: 'fu' },
+            { char: 'へ', romaji: 'he' },
+            { char: 'ほ', romaji: 'ho' },
+            { char: 'ま', romaji: 'ma' },
+            { char: 'み', romaji: 'mi' },
+            { char: 'む', romaji: 'mu' },
+            { char: 'め', romaji: 'me' },
+            { char: 'も', romaji: 'mo' },
+            { char: 'や', romaji: 'ya' },
+            { char: 'ゆ', romaji: 'yu' },
+            { char: 'よ', romaji: 'yo' },
+            { char: 'ら', romaji: 'ra' },
+            { char: 'り', romaji: 'ri' },
+            { char: 'る', romaji: 'ru' },
+            { char: 'れ', romaji: 're' },
+            { char: 'ろ', romaji: 'ro' },
+            { char: 'わ', romaji: 'wa' },
+            { char: 'を', romaji: 'wo' },
+            { char: 'ん', romaji: 'n' }
+        ];
+
+        // Estado de la aplicación
+        let studyQueue = [];
+        let isRevealed = false;
+
+        // Referencias al DOM
+        const elRemainingCount = document.getElementById('remaining-count');
+        const elStudyView = document.getElementById('study-view');
+        const elCompletedView = document.getElementById('completed-view');
+        const elControlsFooter = document.getElementById('controls-footer');
+        const elHiraganaChar = document.getElementById('hiragana-char');
+        const elAnswerBox = document.getElementById('answer-box');
+        const elRomajiText = document.getElementById('romaji-text');
+
+        const btnAgain = document.getElementById('btn-again');
+        const btnView = document.getElementById('btn-view');
+        const btnNext = document.getElementById('btn-next');
+        const btnReload = document.getElementById('btn-reload');
+
+        /**
+         * Mezcla un array utilizando el algoritmo Fisher-Yates.
+         * @param {Array} array - Arreglo a randomizar.
+         * @returns {Array} Nuevo arreglo mezclado.
+         */
+        function fisherYatesShuffle(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        /**
+         * Inicializa o reinicia la sesión de estudio mezclando los 46 caracteres.
+         */
+        function initSession() {
+            try {
+                studyQueue = fisherYatesShuffle(hiragana);
+                isRevealed = false;
+
+                // Restaurar visibilidad de las vistas de estudio y controles
+                elCompletedView.classList.add('hidden');
+                elStudyView.classList.remove('hidden');
+                elControlsFooter.classList.remove('invisible', 'pointer-events-none');
+
+                renderCurrentCard();
+            } catch (error) {
+                console.error('Error al inicializar la sesión de Hiragana:', error);
+            }
+        }
+
+        /**
+         * Renderiza el carácter actual en la cima de la cola o muestra la pantalla final.
+         */
+        function renderCurrentCard() {
+            // Ocultar y limpiar la respuesta instantáneamente ANTES de actualizar datos
+            hideAnswer();
+
+            elRemainingCount.textContent = studyQueue.length;
+
+            // Si la cola está vacía, mostrar estado de sesión completada
+            if (studyQueue.length === 0) {
+                elStudyView.classList.add('hidden');
+                elCompletedView.classList.remove('hidden');
+                elControlsFooter.classList.add('invisible', 'pointer-events-none');
+                return;
+            }
+
+            const currentCard = studyQueue[0];
+            elHiraganaChar.textContent = currentCard.char;
+        }
+
+        /**
+         * Revela la lectura Romaji del carácter Hiragana con animación suave de entrada.
+         */
+        function revealAnswer() {
+            if (studyQueue.length === 0 || isRevealed) return;
+            isRevealed = true;
+
+            // Asignar el romaji de la tarjeta actual únicamente al revelar
+            elRomajiText.textContent = studyQueue[0].romaji;
+
+            // Mostrar inmediatamente y activar transición suave para opacidad y desplazamiento
+            elAnswerBox.classList.remove('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
+            elAnswerBox.classList.add('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
+        }
+
+        /**
+         * Oculta la lectura Romaji de forma instantánea (sin transición de salida)
+         * y limpia el texto para evitar cualquier destello de la siguiente tarjeta.
+         */
+        function hideAnswer() {
+            isRevealed = false;
+            elAnswerBox.classList.remove('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
+            elAnswerBox.classList.add('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
+            elRomajiText.textContent = '';
+        }
+
+        /**
+         * Acción 'again': mueve el carácter actual al final de la cola y avanza.
+         */
+        function handleAgain() {
+            if (studyQueue.length === 0) return;
+            const currentCard = studyQueue.shift();
+            studyQueue.push(currentCard);
+            renderCurrentCard();
+        }
+
+        /**
+         * Acción 'next': elimina el carácter actual (aprendido) y avanza al siguiente.
+         */
+        function handleNext() {
+            if (studyQueue.length === 0) return;
+            studyQueue.shift();
+            renderCurrentCard();
+        }
+
+        /**
+         * Atajos de teclado para estudio ágil en escritorio:
+         * - Espacio / Enter: Revelar respuesta (view)
+         * - 1 / Flecha Izquierda: Repetir (again)
+         * - 2 / Flecha Derecha: Siguiente (next)
+         */
+        function handleKeyDown(event) {
+            if (studyQueue.length === 0) return;
+
+            if (event.code === 'Space' || event.key === 'Enter') {
+                event.preventDefault();
+                revealAnswer();
+            } else if (event.key === '1' || event.key === 'ArrowLeft') {
+                event.preventDefault();
+                handleAgain();
+            } else if (event.key === '2' || event.key === 'ArrowRight') {
+                event.preventDefault();
+                handleNext();
+            }
+        }
+
+        // Asignación de eventos táctiles, de clic y de teclado
+        btnView.addEventListener('click', revealAnswer);
+        btnAgain.addEventListener('click', handleAgain);
+        btnNext.addEventListener('click', handleNext);
+        btnReload.addEventListener('click', initSession);
+        document.addEventListener('keydown', handleKeyDown);
+
+        // Iniciar la aplicación al cargar la página
+        window.addEventListener('DOMContentLoaded', initSession);
+    </script>
+</body>
+</html>
