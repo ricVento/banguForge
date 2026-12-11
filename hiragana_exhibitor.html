@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hiragana Exhibitor</title>
+    
+    <!-- Tailwind CSS para diseño responsivo y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fuentes: Inter para la interfaz y Noto Sans JP para tipografía japonesa limpia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        jp: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between items-center p-4 sm:p-6 select-none antialiased">
+
+    <!-- Encabezado superior con título, contador y barra de progreso global -->
+    <header class="w-full max-w-md pt-2 pb-4 space-y-3">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="font-jp text-lg text-indigo-600 font-bold">ひらがな</span>
+            </div>
+            
+            <!-- Contador de avance (1 / 46) -->
+            <div id="counter-badge" class="bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200/80 text-xs font-semibold text-slate-600 flex items-center space-x-2">
+                <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-300 transition-colors duration-300"></span>
+                <span><strong id="current-index" class="text-slate-900">0</strong> / 46</span>
+            </div>
+        </div>
+
+        <!-- Barra de progreso horizontal global del repaso -->
+        <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+            <div id="global-progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+        </div>
+    </header>
+
+    <!-- Área Central: Tarjeta blanca estilo Anki -->
+    <main class="w-full max-w-md flex-1 flex flex-col justify-center items-center my-auto pb-8">
+        <div id="flashcard" class="w-full aspect-[4/5] max-h-[440px] bg-white rounded-3xl shadow-[0_10px_35px_-5px_rgba(15,23,42,0.08)] border border-slate-100 flex flex-col justify-center items-center p-8 relative overflow-hidden transition-all duration-200">
+            
+            <!-- Barra sutil de tiempo de fase (X ms) en el borde superior de la tarjeta -->
+            <div id="phase-timer-track" class="hidden absolute top-0 left-0 right-0 h-1 bg-slate-100">
+                <div id="phase-timer-bar" class="h-full bg-indigo-400/80 origin-left" style="width: 0%;"></div>
+            </div>
+
+            <!-- 1. Vista Inicial: Pantalla de comienzo -->
+            <div id="start-view" class="w-full h-full flex flex-col justify-center items-center text-center space-y-6">
+                <div class="w-20 h-20 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-jp text-4xl font-bold shadow-inner">
+                    あ
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-2xl font-bold text-slate-800">Exhibidor Hiragana</h2>
+                    <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        46 caracteres aleatorios
+                    </p>
+                </div>
+                <button id="btn-start" type="button" class="w-full max-w-[230px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
+                    Comenzar repaso
+                </button>
+            </div>
+
+            <!-- 2. Vista Activa: Exhibición automática del carácter -->
+            <div id="study-view" class="hidden w-full h-full flex flex-col justify-center items-center text-center">
+                <!-- Indicador discreto de fase -->
+                <span id="phase-label" class="text-[11px] font-semibold uppercase tracking-widest text-slate-300 mt-1">
+                    observa
+                </span>
+
+                <!-- Carácter Hiragana en gran tamaño -->
+                <div class="flex-1 flex items-center justify-center">
+                    <span id="hiragana-char" class="font-jp font-medium text-8xl sm:text-9xl text-slate-900 leading-none">
+                        あ
+                    </span>
+                </div>
+
+                <!-- Contenedor de respuesta (Romaji), completamente invisible en Fase 1 -->
+                <div id="answer-box" class="h-24 flex flex-col justify-center items-center invisible opacity-0 translate-y-2 pointer-events-none transition-none">
+                    <span id="romaji-text" class="text-4xl sm:text-5xl font-bold text-indigo-600 tracking-tight font-mono"></span>
+                    <span class="text-[11px] font-medium uppercase tracking-widest text-slate-400 mt-1.5">
+                        romaji
+                    </span>
+                </div>
+            </div>
+
+            <!-- 3. Vista Final: Sesión completada -->
+            <div id="completed-view" class="hidden w-full h-full flex flex-col justify-center items-center text-center space-y-6">
+                <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl shadow-inner">
+                    ✓
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-2xl font-bold text-slate-800">¡Repaso completado!</h2>
+                    <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        Has completado la exhibición de los 46 caracteres básicos del silabario Hiragana.
+                    </p>
+                </div>
+                <button id="btn-reload" type="button" class="w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
+                    reload
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Espaciador inferior sutil para mantener equilibrio visual centrado en móviles -->
+    <div class="h-2"></div>
+
+    <script>
+        /**
+         * Base de datos con los 46 caracteres básicos del silabario Hiragana
+         * mapeados a su lectura en Romaji.
+         */
+        const HIRAGANA_DATA = [
+            { char: 'あ', romaji: 'a' },
+            { char: 'い', romaji: 'i' },
+            { char: 'う', romaji: 'u' },
+            { char: 'え', romaji: 'e' },
+            { char: 'お', romaji: 'o' },
+            { char: 'か', romaji: 'ka' },
+            { char: 'き', romaji: 'ki' },
+            { char: 'く', romaji: 'ku' },
+            { char: 'け', romaji: 'ke' },
+            { char: 'こ', romaji: 'ko' },
+            { char: 'さ', romaji: 'sa' },
+            { char: 'し', romaji: 'shi' },
+            { char: 'す', romaji: 'su' },
+            { char: 'せ', romaji: 'se' },
+            { char: 'そ', romaji: 'so' },
+            { char: 'た', romaji: 'ta' },
+            { char: 'ち', romaji: 'chi' },
+            { char: 'つ', romaji: 'tsu' },
+            { char: 'て', romaji: 'te' },
+            { char: 'と', romaji: 'to' },
+            { char: 'な', romaji: 'na' },
+            { char: 'に', romaji: 'ni' },
+            { char: 'ぬ', romaji: 'nu' },
+            { char: 'ね', romaji: 'ne' },
+            { char: 'の', romaji: 'no' },
+            { char: 'は', romaji: 'ha' },
+            { char: 'ひ', romaji: 'hi' },
+            { char: 'ふ', romaji: 'fu' },
+            { char: 'へ', romaji: 'he' },
+            { char: 'ほ', romaji: 'ho' },
+            { char: 'ま', romaji: 'ma' },
+            { char: 'み', romaji: 'mi' },
+            { char: 'む', romaji: 'mu' },
+            { char: 'め', romaji: 'me' },
+            { char: 'も', romaji: 'mo' },
+            { char: 'や', romaji: 'ya' },
+            { char: 'ゆ', romaji: 'yu' },
+            { char: 'よ', romaji: 'yo' },
+            { char: 'ら', romaji: 'ra' },
+            { char: 'り', romaji: 'ri' },
+            { char: 'る', romaji: 'ru' },
+            { char: 'れ', romaji: 're' },
+            { char: 'ろ', romaji: 'ro' },
+            { char: 'わ', romaji: 'wa' },
+            { char: 'を', romaji: 'wo' },
+            { char: 'ん', romaji: 'n' }
+        ];
+
+        // Constantes de tiempo exactas (X ms por fase = 2X ms por carácter)
+        const PHASE_DURATION_MS = 2500;
+        const TOTAL_CARDS = HIRAGANA_DATA.length;
+
+        // Estado de la exhibición
+        let shuffledCards = [];
+        let currentIndex = 0;
+        let revealTimerId = null;
+        let nextCardTimerId = null;
+
+        // Referencias al DOM
+        const elCurrentIndex = document.getElementById('current-index');
+        const elStatusDot = document.getElementById('status-dot');
+        const elGlobalProgressBar = document.getElementById('global-progress-bar');
+
+        const elPhaseTimerTrack = document.getElementById('phase-timer-track');
+        const elPhaseTimerBar = document.getElementById('phase-timer-bar');
+        const elPhaseLabel = document.getElementById('phase-label');
+
+        const elStartView = document.getElementById('start-view');
+        const elStudyView = document.getElementById('study-view');
+        const elCompletedView = document.getElementById('completed-view');
+
+        const elHiraganaChar = document.getElementById('hiragana-char');
+        const elAnswerBox = document.getElementById('answer-box');
+        const elRomajiText = document.getElementById('romaji-text');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnReload = document.getElementById('btn-reload');
+
+        /**
+         * Mezcla un array utilizando el algoritmo Fisher-Yates sin mutar el original.
+         * @param {Array} array - Arreglo original de 46 caracteres.
+         * @returns {Array} Nuevo arreglo barajado aleatoriamente.
+         */
+        function fisherYatesShuffle(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        /**
+         * Cancela cualquier temporizador activo para evitar solapamientos o fugas.
+         */
+        function clearAllTimers() {
+            if (revealTimerId !== null) {
+                clearTimeout(revealTimerId);
+                revealTimerId = null;
+            }
+            if (nextCardTimerId !== null) {
+                clearTimeout(nextCardTimerId);
+                nextCardTimerId = null;
+            }
+        }
+
+        /**
+         * Oculta y limpia instantáneamente la caja del Romaji antes de cambiar de carácter.
+         */
+        function hideAnswerInstantly() {
+            elAnswerBox.classList.remove('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
+            elAnswerBox.classList.add('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
+            elRomajiText.textContent = '';
+        }
+
+        /**
+         * Revela el Romaji del carácter actual en la Fase 2.
+         * @param {string} romaji - Lectura correspondiente al Hiragana en pantalla.
+         */
+        function revealAnswer(romaji) {
+            elRomajiText.textContent = romaji;
+            elPhaseLabel.textContent = 'romaji';
+            elPhaseLabel.classList.remove('text-slate-300');
+            elPhaseLabel.classList.add('text-indigo-400');
+
+            elAnswerBox.classList.remove('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
+            elAnswerBox.classList.add('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
+
+            // Animar la barra interna de fase para los X ms de lectura
+            animatePhaseBar('bg-emerald-400');
+        }
+
+        /**
+         * Reinicia y anima la barra superior interna de la tarjeta durante X ms.
+         * @param {string} colorClass - Clase de color Tailwind para la fase actual.
+         */
+        function animatePhaseBar(colorClass) {
+            elPhaseTimerBar.style.transition = 'none';
+            elPhaseTimerBar.style.width = '0%';
+            elPhaseTimerBar.className = `h-full ${colorClass} origin-left`;
+
+            // Forzar reflow para reiniciar la transición CSS de forma limpia
+            void elPhaseTimerBar.offsetWidth;
+
+            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS}ms linear`;
+            elPhaseTimerBar.style.width = '100%';
+        }
+
+        /**
+         * Inicia una nueva sesión de exhibición aleatoria de los 46 caracteres.
+         */
+        function startExhibition() {
+            try {
+                clearAllTimers();
+                hideAnswerInstantly();
+
+                shuffledCards = fisherYatesShuffle(HIRAGANA_DATA);
+                currentIndex = 0;
+
+                // Configurar visibilidad de vistas
+                elStartView.classList.add('hidden');
+                elCompletedView.classList.add('hidden');
+                elStudyView.classList.remove('hidden');
+                elPhaseTimerTrack.classList.remove('hidden');
+
+                // Activar indicador en vivo en el encabezado
+                elStatusDot.classList.remove('bg-slate-300', 'bg-emerald-500');
+                elStatusDot.classList.add('bg-indigo-500', 'animate-pulse');
+
+                runCardCycle();
+            } catch (error) {
+                console.error('Error al iniciar el exhibidor de Hiragana:', error);
+            }
+        }
+
+        /**
+         * Ejecuta el ciclo de 6600 ms para el carácter en `currentIndex`.
+         */
+        function runCardCycle() {
+            // Limpiar respuesta antes de cualquier actualización del DOM
+            hideAnswerInstantly();
+
+            // Si se han recorrido los 46 caracteres, mostrar pantalla de finalización
+            if (currentIndex >= TOTAL_CARDS) {
+                finishExhibition();
+                return;
+            }
+
+            const card = shuffledCards[currentIndex];
+            const displayPosition = currentIndex + 1;
+
+            // Actualizar contador superior (1 / 46 ... 46 / 46) y barra de progreso global
+            elCurrentIndex.textContent = displayPosition;
+            const progressPercent = (displayPosition / TOTAL_CARDS) * 100;
+            elGlobalProgressBar.style.width = `${progressPercent}%`;
+
+            // Fase 1 (0 a X ms): Mostrar únicamente el Hiragana
+            elHiraganaChar.textContent = card.char;
+            elPhaseLabel.textContent = 'observa';
+            elPhaseLabel.classList.remove('text-indigo-400');
+            elPhaseLabel.classList.add('text-slate-300');
+            animatePhaseBar('bg-indigo-400');
+
+            // Programar Fase 2 a los X ms: revelar Romaji
+            revealTimerId = setTimeout(() => {
+                revealAnswer(card.romaji);
+            }, PHASE_DURATION_MS);
+
+            // Programar avance al siguiente carácter a los 6600 ms totales
+            nextCardTimerId = setTimeout(() => {
+                currentIndex++;
+                runCardCycle();
+            }, PHASE_DURATION_MS * 2);
+        }
+
+        /**
+         * Finaliza la sesión tras completar el último carácter y muestra el botón reload.
+         */
+        function finishExhibition() {
+            clearAllTimers();
+            hideAnswerInstantly();
+
+            elStudyView.classList.add('hidden');
+            elPhaseTimerTrack.classList.add('hidden');
+            elCompletedView.classList.remove('hidden');
+
+            elStatusDot.classList.remove('bg-indigo-500', 'animate-pulse');
+            elStatusDot.classList.add('bg-emerald-500');
+        }
+
+        // Eventos táctiles y de clic
+        btnStart.addEventListener('click', startExhibition);
+        btnReload.addEventListener('click', startExhibition);
+    </script>
+</body>
+</html>
