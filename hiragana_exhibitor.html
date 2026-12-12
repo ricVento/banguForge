@@ -26,7 +26,6 @@
         }
     </script>
 </head>
-<!-- <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between items-center p-4 sm:p-6 select-none antialiased"> -->
 <body class="bg-slate-50 text-slate-900 h-[100dvh] overflow-hidden flex flex-col justify-between items-center p-4 sm:p-6 select-none antialiased">
 
     <!-- Encabezado superior con título, contador y barra de progreso global -->
@@ -105,7 +104,7 @@
                 <div class="space-y-2">
                     <h2 class="text-2xl font-bold text-slate-800">¡Repaso completado!</h2>
                     <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                        Has completado la exhibición de los 46 caracteres básicos del silabario Hiragana.
+                        Has completado el repaso de los 46 caracteres básicos del silabario Hiragana.
                     </p>
                 </div>
                 <button id="btn-reload" type="button" class="w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
@@ -174,7 +173,7 @@
         ];
 
         // Constantes de tiempo exactas (X ms por fase = 2X ms por carácter)
-        const PHASE_DURATION_MS = 2500;
+        const PHASE_DURATION_MS = 3000;
         const TOTAL_CARDS = HIRAGANA_DATA.length;
 
         // Estado de la exhibición
@@ -252,9 +251,7 @@
 
             elAnswerBox.classList.remove('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
             elAnswerBox.classList.add('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
-
-            // Animar la barra interna de fase para los X ms de lectura
-            animatePhaseBar('bg-emerald-400');
+			
         }
 
         /**
@@ -269,7 +266,7 @@
             // Forzar reflow para reiniciar la transición CSS de forma limpia
             void elPhaseTimerBar.offsetWidth;
 
-            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS}ms linear`;
+            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS * 2}ms linear`;
             elPhaseTimerBar.style.width = '100%';
         }
 

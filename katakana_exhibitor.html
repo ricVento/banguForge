@@ -89,7 +89,7 @@
 
                 <!-- Contenedor de respuesta (Hiragana), completamente invisible en Fase 1 -->
                 <div id="answer-box" class="h-24 flex flex-col justify-center items-center invisible opacity-0 translate-y-2 pointer-events-none transition-none">
-                    <span id="hiragana-text" class="text-4xl sm:text-5xl font-bold text-indigo-600 tracking-tight font-mono"></span>
+                    <span id="hiragana-text" class="text-4xl sm:text-5xl font-medium text-indigo-600 tracking-tight font-jp"></span>
                     <span class="text-[11px] font-medium uppercase tracking-widest text-slate-400 mt-1.5">
                         hiragana
                     </span>
@@ -104,7 +104,7 @@
                 <div class="space-y-2">
                     <h2 class="text-2xl font-bold text-slate-800">¡Repaso completado!</h2>
                     <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                        Has completado la exhibición de los 46 caracteres básicos del silabario Katakana.
+                        Has completado el repaso de los 46 caracteres básicos del silabario Katakana.
                     </p>
                 </div>
                 <button id="btn-reload" type="button" class="w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
@@ -173,7 +173,7 @@
         ];
 
         // Constantes de tiempo exactas (X ms por fase = 2X ms por carácter)
-        const PHASE_DURATION_MS = 2500;
+        const PHASE_DURATION_MS = 3000;
         const TOTAL_CARDS = KATAKANA_DATA.length;
 
         // Estado de la exhibición
@@ -251,9 +251,7 @@
 
             elAnswerBox.classList.remove('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
             elAnswerBox.classList.add('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
-
-            // Animar la barra interna de fase para los X ms de lectura
-            animatePhaseBar('bg-emerald-400');
+			
         }
 
         /**
@@ -268,7 +266,7 @@
             // Forzar reflow para reiniciar la transición CSS de forma limpia
             void elPhaseTimerBar.offsetWidth;
 
-            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS}ms linear`;
+            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS * 2}ms linear`;
             elPhaseTimerBar.style.width = '100%';
         }
 
