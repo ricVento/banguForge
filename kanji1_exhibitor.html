@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kanji Exhibitor</title>
+    
+    <!-- Tailwind CSS para diseño responsivo y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fuentes: Inter para la interfaz y Noto Sans JP para tipografía japonesa limpia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        jp: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 h-[100dvh] overflow-hidden flex flex-col justify-between items-center p-4 sm:p-6 select-none antialiased">
+
+    <!-- Encabezado superior con título, contador y barra de progreso global -->
+    <header class="w-full max-w-md pt-2 pb-4 space-y-3">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="font-jp text-lg text-indigo-600 font-bold">漢字</span>
+            </div>
+            
+            <!-- Contador de avance (1 / CARDS_REVIEW) -->
+            <div id="counter-badge" class="bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200/80 text-xs font-semibold text-slate-600 flex items-center space-x-2">
+                <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-300 transition-colors duration-300"></span>
+                <span><strong id="current-index" class="text-slate-900">0</strong> / 40</span>
+            </div>
+        </div>
+
+        <!-- Barra de progreso horizontal global del repaso -->
+        <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+            <div id="global-progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+        </div>
+    </header>
+
+    <!-- Área Central: Tarjeta blanca estilo Anki -->
+    <main class="w-full max-w-md flex-1 flex flex-col justify-center items-center my-auto pb-8">
+        <div id="flashcard" class="w-full aspect-[4/5] max-h-[440px] bg-white rounded-3xl shadow-[0_10px_35px_-5px_rgba(15,23,42,0.08)] border border-slate-100 flex flex-col justify-center items-center p-8 relative overflow-hidden transition-all duration-200">
+            
+            <!-- Barra sutil de tiempo de fase (X ms) en el borde superior de la tarjeta -->
+            <div id="phase-timer-track" class="hidden absolute top-0 left-0 right-0 h-1 bg-slate-100">
+                <div id="phase-timer-bar" class="h-full bg-indigo-400/80 origin-left" style="width: 0%;"></div>
+            </div>
+
+            <!-- 1. Vista Inicial: Pantalla de comienzo -->
+            <div id="start-view" class="w-full h-full flex flex-col justify-center items-center text-center space-y-6">
+                <div class="w-20 h-20 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-jp text-4xl font-bold shadow-inner">
+                    字
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-2xl font-bold text-slate-800">Exhibidor Kanji</h2>
+                    <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        40 kanji aleatorios ~ 5 min
+                    </p>
+                </div>
+                <button id="btn-start" type="button" class="w-full max-w-[230px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
+                    Comenzar repaso
+                </button>
+            </div>
+
+            <!-- 2. Vista Activa: Exhibición automática del carácter -->
+            <div id="study-view" class="hidden w-full h-full flex flex-col justify-center items-center text-center">
+                <!-- Indicador discreto de fase -->
+                <span id="phase-label" class="text-[11px] font-semibold uppercase tracking-widest text-slate-300 mt-1">
+                    observa
+                </span>
+
+                <!-- Carácter Kanji en gran tamaño -->
+                <div class="flex-1 flex items-center justify-center">
+                    <span id="kanji-char" class="font-jp font-medium text-8xl sm:text-9xl text-slate-900 leading-none">
+                        字
+                    </span>
+                </div>
+
+                <!-- Contenedor de respuesta (Meaning), completamente invisible en Fase 1 -->
+                <div id="answer-box" class="h-24 flex flex-col justify-center items-center invisible opacity-0 translate-y-2 pointer-events-none transition-none">
+                    <span id="meaning-text" class="text-3xl sm:text-4xl font-bold text-indigo-600 tracking-tight font-mono"></span>
+                    <span class="text-[11px] font-medium tracking-widest text-slate-400 mt-1.5">
+                        meaning
+                    </span>
+                </div>
+            </div>
+
+            <!-- 3. Vista Final: Sesión completada -->
+            <div id="completed-view" class="hidden w-full h-full flex flex-col justify-center items-center text-center space-y-6">
+                <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl shadow-inner">
+                    ✓
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-2xl font-bold text-slate-800">¡Repaso completado!</h2>
+                    <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        Has repasado con éxito 40 kanji.
+                    </p>
+                </div>
+                <button id="btn-reload" type="button" class="w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
+                    reload
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Espaciador inferior sutil para mantener equilibrio visual centrado en móviles -->
+    <div class="h-2"></div>
+
+    <script>
+        /**
+         * Base de datos con los caracteres básicos N5
+         * mapeados a su lectura en Meaning.
+         */
+        const KANJI_DATA = [
+			{ char: '一', meaning: 'one' },
+			{ char: '二', meaning: 'two' },
+			{ char: '三', meaning: 'three' },
+			{ char: '四', meaning: 'four' },
+			{ char: '五', meaning: 'five' },
+			{ char: '六', meaning: 'six' },
+			{ char: '七', meaning: 'seven' },
+			{ char: '八', meaning: 'eight' },
+			{ char: '九', meaning: 'nine' },
+			{ char: '十', meaning: 'ten' },
+			{ char: '百', meaning: 'hundred' },
+			{ char: '千', meaning: 'thousand' },
+			{ char: '上', meaning: 'up' },
+			{ char: '下', meaning: 'below' },
+			{ char: '中', meaning: 'middle' },
+			{ char: '休', meaning: 'rest' },
+			{ char: '右', meaning: 'right' },
+			{ char: '左', meaning: 'left' },
+			{ char: '先', meaning: 'previous' },
+			{ char: '入', meaning: 'enter' },
+			{ char: '出', meaning: 'exit' },
+			{ char: '学', meaning: 'study' },
+			{ char: '立', meaning: 'stand up' },
+			{ char: '見', meaning: 'see' },
+			{ char: '人', meaning: 'person' },
+			{ char: '男', meaning: 'male' },
+			{ char: '女', meaning: 'woman' },
+			{ char: '子', meaning: 'child' },
+			{ char: '口', meaning: 'mouth' },
+			{ char: '手', meaning: 'hand' },
+			{ char: '生', meaning: 'life' },
+			{ char: '王', meaning: 'king' },
+			{ char: '目', meaning: 'eye' },
+			{ char: '耳', meaning: 'ear' },
+			{ char: '足', meaning: 'foot' },
+			{ char: '木', meaning: 'tree' },
+			{ char: '土', meaning: 'soil' },
+			{ char: '天', meaning: 'heaven' },
+			{ char: '山', meaning: 'mountain' },
+			{ char: '川', meaning: 'river' },
+			{ char: '林', meaning: 'woods' },
+			{ char: '森', meaning: 'forest' },
+			{ char: '水', meaning: 'water' },
+			{ char: '火', meaning: 'fire' },
+			{ char: '石', meaning: 'stone' },
+			{ char: '空', meaning: 'sky' },
+			{ char: '竹', meaning: 'bamboo' },
+			{ char: '花', meaning: 'flower' },
+			{ char: '草', meaning: 'grass' },
+			{ char: '雨', meaning: 'rain' },
+			{ char: '日', meaning: 'day' },
+			{ char: '月', meaning: 'month, moon' },
+			{ char: '夕', meaning: 'evening' },
+			{ char: '年', meaning: 'year' },
+			{ char: '村', meaning: 'village' },
+			{ char: '校', meaning: 'school' },
+			{ char: '田', meaning: 'rice paddy' },
+			{ char: '町', meaning: 'town' },
+			{ char: '犬', meaning: 'dog' },
+			{ char: '虫', meaning: 'insect' },
+			{ char: '貝', meaning: 'shellfish' },
+			{ char: '大', meaning: 'large' },
+			{ char: '小', meaning: 'small' },
+			{ char: '正', meaning: 'correct' },
+			{ char: '白', meaning: 'white' },
+			{ char: '赤', meaning: 'red' },
+			{ char: '青', meaning: 'blue' },
+			{ char: '円', meaning: 'round, yen' },
+			{ char: '字', meaning: 'letter' },
+			{ char: '本', meaning: 'book' },
+			{ char: '玉', meaning: 'ball' },
+			{ char: '糸', meaning: 'thread' },
+			{ char: '車', meaning: 'car' },
+			{ char: '力', meaning: 'power' },
+			{ char: '名', meaning: 'name' },
+			{ char: '文', meaning: 'writing' },
+			{ char: '早', meaning: 'early' },
+			{ char: '気', meaning: 'feeling' },
+			{ char: '音', meaning: 'sound' },
+			{ char: '金', meaning: 'gold' }
+        ];
+
+        // Constantes de tiempo exactas (X ms por fase = 2X ms por carácter)
+        const PHASE_DURATION_MS = 5000;
+        const TOTAL_CARDS = KANJI_DATA.length;
+		const CARDS_REVIEW = 40;
+
+        // Estado de la exhibición
+        let shuffledCards = [];
+        let currentIndex = 0;
+        let revealTimerId = null;
+        let nextCardTimerId = null;
+
+        // Referencias al DOM
+        const elCurrentIndex = document.getElementById('current-index');
+        const elStatusDot = document.getElementById('status-dot');
+        const elGlobalProgressBar = document.getElementById('global-progress-bar');
+
+        const elPhaseTimerTrack = document.getElementById('phase-timer-track');
+        const elPhaseTimerBar = document.getElementById('phase-timer-bar');
+        const elPhaseLabel = document.getElementById('phase-label');
+
+        const elStartView = document.getElementById('start-view');
+        const elStudyView = document.getElementById('study-view');
+        const elCompletedView = document.getElementById('completed-view');
+
+        const elKanjiChar = document.getElementById('kanji-char');
+        const elAnswerBox = document.getElementById('answer-box');
+        const elMeaningText = document.getElementById('meaning-text');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnReload = document.getElementById('btn-reload');
+
+        /**
+         * Mezcla un array utilizando el algoritmo Fisher-Yates sin mutar el original.
+         * @param {Array} array - Arreglo original de 46 caracteres.
+         * @returns {Array} Nuevo arreglo barajado aleatoriamente.
+         */
+        function fisherYatesShuffle(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        /**
+         * Cancela cualquier temporizador activo para evitar solapamientos o fugas.
+         */
+        function clearAllTimers() {
+            if (revealTimerId !== null) {
+                clearTimeout(revealTimerId);
+                revealTimerId = null;
+            }
+            if (nextCardTimerId !== null) {
+                clearTimeout(nextCardTimerId);
+                nextCardTimerId = null;
+            }
+        }
+
+        /**
+         * Oculta y limpia instantáneamente la caja del Meaning antes de cambiar de carácter.
+         */
+        function hideAnswerInstantly() {
+            elAnswerBox.classList.remove('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
+            elAnswerBox.classList.add('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
+            elMeaningText.textContent = '';
+        }
+
+        /**
+         * Revela el Meaning del carácter actual en la Fase 2.
+         * @param {string} meaning - Lectura correspondiente al Kanji en pantalla.
+         */
+        function revealAnswer(meaning) {
+            elMeaningText.textContent = meaning;
+            elPhaseLabel.textContent = 'kanji';
+            elPhaseLabel.classList.remove('text-slate-300');
+            elPhaseLabel.classList.add('text-indigo-400');
+
+            elAnswerBox.classList.remove('transition-none', 'invisible', 'opacity-0', 'translate-y-2', 'pointer-events-none');
+            elAnswerBox.classList.add('visible', 'transition-all', 'duration-200', 'opacity-100', 'translate-y-0');
+			
+        }
+
+        /**
+         * Reinicia y anima la barra superior interna de la tarjeta durante X ms.
+         * @param {string} colorClass - Clase de color Tailwind para la fase actual.
+         */
+        function animatePhaseBar(colorClass) {
+            elPhaseTimerBar.style.transition = 'none';
+            elPhaseTimerBar.style.width = '0%';
+            elPhaseTimerBar.className = `h-full ${colorClass} origin-left`;
+
+            // Forzar reflow para reiniciar la transición CSS de forma limpia
+            void elPhaseTimerBar.offsetWidth;
+
+            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS}ms linear`;
+            elPhaseTimerBar.style.width = '100%';
+        }
+
+        /**
+         * Inicia una nueva sesión de exhibición aleatoria de los 46 caracteres.
+         */
+        function startExhibition() {
+            try {
+                clearAllTimers();
+                hideAnswerInstantly();
+
+                shuffledCards = fisherYatesShuffle(KANJI_DATA).slice(0, CARDS_REVIEW);
+                currentIndex = 0;
+
+                // Configurar visibilidad de vistas
+                elStartView.classList.add('hidden');
+                elCompletedView.classList.add('hidden');
+                elStudyView.classList.remove('hidden');
+                elPhaseTimerTrack.classList.remove('hidden');
+
+                // Activar indicador en vivo en el encabezado
+                elStatusDot.classList.remove('bg-slate-300', 'bg-emerald-500');
+                elStatusDot.classList.add('bg-indigo-500', 'animate-pulse');
+
+                runCardCycle();
+            } catch (error) {
+                console.error('Error al iniciar el exhibidor de Kanji:', error);
+            }
+        }
+
+        /**
+         * Ejecuta el ciclo para el carácter en `currentIndex`.
+         */
+        function runCardCycle() {
+            // Limpiar respuesta antes de cualquier actualización del DOM
+            hideAnswerInstantly();
+
+            // Si se han recorrido todos los caracteres, mostrar pantalla de finalización
+            if (currentIndex >= CARDS_REVIEW) {
+                finishExhibition();
+                return;
+            }
+
+            const card = shuffledCards[currentIndex];
+            const displayPosition = currentIndex + 1;
+
+            // Actualizar contador superior (1 / CARDS_REVIEW ... CARDS_REVIEW / CARDS_REVIEW) y barra de progreso global
+            elCurrentIndex.textContent = displayPosition;
+            const progressPercent = (displayPosition / CARDS_REVIEW) * 100;
+            elGlobalProgressBar.style.width = `${progressPercent}%`;
+
+            // Fase 1 (0 a X ms): Mostrar únicamente el Kanji
+            elKanjiChar.textContent = card.char;
+            elPhaseLabel.textContent = 'observa';
+            elPhaseLabel.classList.remove('text-indigo-400');
+            elPhaseLabel.classList.add('text-slate-300');
+            animatePhaseBar('bg-indigo-400');
+
+            // Programar Fase 2 a los X ms: revelar Meaning
+            revealTimerId = setTimeout(() => {
+                revealAnswer(card.meaning);
+            }, PHASE_DURATION_MS);
+
+            // Programar avance al siguiente carácter a los 6600 ms totales
+            nextCardTimerId = setTimeout(() => {
+                currentIndex++;
+                runCardCycle();
+            }, PHASE_DURATION_MS * 1.5);
+        }
+
+        /**
+         * Finaliza la sesión tras completar el último carácter y muestra el botón reload.
+         */
+        function finishExhibition() {
+            clearAllTimers();
+            hideAnswerInstantly();
+
+            elStudyView.classList.add('hidden');
+            elPhaseTimerTrack.classList.add('hidden');
+            elCompletedView.classList.remove('hidden');
+
+            elStatusDot.classList.remove('bg-indigo-500', 'animate-pulse');
+            elStatusDot.classList.add('bg-emerald-500');
+        }
+
+        // Eventos táctiles y de clic
+        btnStart.addEventListener('click', startExhibition);
+        btnReload.addEventListener('click', startExhibition);
+    </script>
+</body>
+</html>
