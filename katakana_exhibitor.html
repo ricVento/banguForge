@@ -173,7 +173,7 @@
         ];
 
         // Constantes de tiempo exactas (X ms por fase = 2X ms por carácter)
-        const PHASE_DURATION_MS = 3000;
+        const PHASE_DURATION_MS = 5000;
         const TOTAL_CARDS = KATAKANA_DATA.length;
 
         // Estado de la exhibición
@@ -266,7 +266,7 @@
             // Forzar reflow para reiniciar la transición CSS de forma limpia
             void elPhaseTimerBar.offsetWidth;
 
-            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS * 2}ms linear`;
+            elPhaseTimerBar.style.transition = `width ${PHASE_DURATION_MS}ms linear`;
             elPhaseTimerBar.style.width = '100%';
         }
 
@@ -334,7 +334,7 @@
             nextCardTimerId = setTimeout(() => {
                 currentIndex++;
                 runCardCycle();
-            }, PHASE_DURATION_MS * 2);
+            }, PHASE_DURATION_MS * 1.5);
         }
 
         /**
