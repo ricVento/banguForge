@@ -36,6 +36,17 @@
     .animate-reveal {
       animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+	#guia-tipografica {
+      background: linear-gradient(
+		to bottom,
+		transparent 42%,
+		#ccc 42%, #ccc 43%,
+		transparent 43%,
+		transparent 67%,
+		#ff4d4d90 67%, #ff4d4d90 68%,
+		transparent 68%
+  );
+	}
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-[100dvh] w-full overflow-hidden flex flex-col justify-between">
@@ -66,7 +77,7 @@
       </span>
 
       <!-- Shavian Character Display -->
-      <div class="flex-1 flex items-center justify-center w-full">
+      <div id="guia-tipografica" class="flex-1 flex items-center justify-center w-full">
         <span id="shavian-char" class="shavian-glyph text-8xl sm:text-9xl text-slate-900 select-none">
           𐑐
         </span>
