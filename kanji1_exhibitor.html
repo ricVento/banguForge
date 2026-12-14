@@ -38,7 +38,7 @@
             <!-- Contador de avance (1 / CARDS_REVIEW) -->
             <div id="counter-badge" class="bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200/80 text-xs font-semibold text-slate-600 flex items-center space-x-2">
                 <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-300 transition-colors duration-300"></span>
-                <span><strong id="current-index" class="text-slate-900">0</strong> / 40</span>
+                <span><strong id="current-index" class="text-slate-900">0</strong> / 20</span>
             </div>
         </div>
 
@@ -65,7 +65,7 @@
                 <div class="space-y-2">
                     <h2 class="text-2xl font-bold text-slate-800">Exhibidor Kanji</h2>
                     <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                        40 kanji aleatorios ~ 5 min
+                        20 kanji aleatorios ~ 5 min
                     </p>
                 </div>
                 <button id="btn-start" type="button" class="w-full max-w-[230px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
@@ -104,7 +104,7 @@
                 <div class="space-y-2">
                     <h2 class="text-2xl font-bold text-slate-800">¡Repaso completado!</h2>
                     <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                        Has repasado con éxito 40 kanji.
+                        Has repasado con éxito 20 kanji.
                     </p>
                 </div>
                 <button id="btn-reload" type="button" class="w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-md shadow-indigo-200 transition-all duration-150 cursor-pointer">
@@ -209,7 +209,7 @@
         // Constantes de tiempo exactas (X ms por fase = 2X ms por carácter)
         const PHASE_DURATION_MS = 5000;
         const TOTAL_CARDS = KANJI_DATA.length;
-		const CARDS_REVIEW = 40;
+		const CARDS_REVIEW = 20;
 
         // Estado de la exhibición
         let shuffledCards = [];
@@ -239,7 +239,7 @@
 
         /**
          * Mezcla un array utilizando el algoritmo Fisher-Yates sin mutar el original.
-         * @param {Array} array - Arreglo original de 40 caracteres.
+         * @param {Array} array - Arreglo original de n caracteres.
          * @returns {Array} Nuevo arreglo barajado aleatoriamente.
          */
         function fisherYatesShuffle(array) {
@@ -306,7 +306,7 @@
         }
 
         /**
-         * Inicia una nueva sesión de exhibición aleatoria de los 40 caracteres.
+         * Inicia una nueva sesión de exhibición aleatoria de los n caracteres.
          */
         function startExhibition() {
             try {
