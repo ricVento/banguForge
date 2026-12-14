@@ -239,7 +239,7 @@
 
         /**
          * Mezcla un array utilizando el algoritmo Fisher-Yates sin mutar el original.
-         * @param {Array} array - Arreglo original de 46 caracteres.
+         * @param {Array} array - Arreglo original de 40 caracteres.
          * @returns {Array} Nuevo arreglo barajado aleatoriamente.
          */
         function fisherYatesShuffle(array) {
@@ -306,7 +306,7 @@
         }
 
         /**
-         * Inicia una nueva sesión de exhibición aleatoria de los 46 caracteres.
+         * Inicia una nueva sesión de exhibición aleatoria de los 40 caracteres.
          */
         function startExhibition() {
             try {
@@ -365,7 +365,7 @@
                 revealAnswer(card.meaning);
             }, PHASE_DURATION_MS);
 
-            // Programar avance al siguiente carácter a los 6600 ms totales
+            // Programar avance al siguiente carácter al cumplirse el tiempo
             nextCardTimerId = setTimeout(() => {
                 currentIndex++;
                 runCardCycle();
