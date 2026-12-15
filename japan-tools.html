@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Japonés — BanguForge</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-hover: #334155;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.35);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at top center, #1e1b4b 0%, var(--bg-color) 65%);
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 84px 16px 24px;
+            position: relative;
+        }
+
+        /* Barra superior izquierda (Home + lema) */
+        .top-brand {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            text-decoration: none;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+        }
+
+        .top-brand .brand-name {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .top-brand .brand-name::before {
+            content: "←";
+            -webkit-text-fill-color: var(--accent);
+            font-size: 1rem;
+            transition: transform 0.2s ease;
+        }
+
+        .top-brand .brand-tagline {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-top: 2px;
+        }
+
+        @media (hover: hover) {
+            .top-brand:hover .brand-name::before {
+                transform: translateX(-3px);
+            }
+            .top-brand:hover {
+                opacity: 0.9;
+            }
+        }
+
+        .top-brand:active {
+            transform: scale(0.97);
+        }
+
+        main {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        li a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            text-decoration: none;
+            padding: 18px 20px;
+            border-radius: 16px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        li a::after {
+            content: "→";
+            color: var(--accent);
+            font-size: 1.2rem;
+            font-weight: 700;
+            transition: transform 0.2s ease;
+        }
+
+        /* Efecto al pasar el ratón en PC */
+        @media (hover: hover) {
+            li a:hover {
+                background-color: var(--card-hover);
+                border-color: var(--accent);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px var(--accent-glow);
+            }
+
+            li a:hover::after {
+                transform: translateX(4px);
+            }
+        }
+
+        /* Efecto táctil al pulsar en el móvil */
+        li a:active {
+            transform: scale(0.97);
+            background-color: var(--card-hover);
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="top-brand" aria-label="Volver al inicio de BanguForge">
+        <span class="brand-name">BanguForge</span>
+        <span class="brand-tagline">Laboratorio de Conlang</span>
+    </a>
+
+    <main>
+        <header>
+            <h1>Japonés</h1>
+        </header>
+        <ul>
+            <li><a href="hiragana_flashcards.html">Tarjetas Hiragana</a></li>
+            <li><a href="katakana_flashcards.html">Tarjetas Katakana</a></li>
+            <li><a href="hiragana_exhibitor.html">Carrusel Hiragana</a></li>
+            <li><a href="katakana_exhibitor.html">Carrusel Katakana</a></li>
+            <li><a href="kanji1_exhibitor.html">Carrusel Kanji N5</a></li>
+        </ul>
+    </main>
+</body>
+</html>
