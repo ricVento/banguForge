@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian&display=swap" rel="stylesheet">  
+  <title>Quiz de Alfabeto</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --ok: #166534;
+      --ok-border: #22c55e;
+      --err: #7f1d1d;
+      --err-border: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .title {
+      margin: 0;
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .stage {
+      min-height: 180px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .char {
+      font-size: clamp(4.2rem, 18vw, 6.4rem);
+	  font-family: "Noto Serif Georgian", serif;
+      line-height: 1.1;
+      user-select: none;
+    }
+
+    .notice {
+      min-height: 1.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #4ade80;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 10px;
+      background: #334155;
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    button.correct {
+      background: var(--ok);
+      border-color: var(--ok-border);
+    }
+
+    button.wrong {
+      background: var(--err);
+      border-color: var(--err-border);
+    }
+
+    .key-hint {
+      display: block;
+	  visibility: hidden;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .end {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .end.active {
+      display: flex;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="header">
+      <h1 class="title" id="title">Alfabeto</h1>
+      <span id="progress">0 / 0</span>
+    </div>
+
+    <section id="quizView">
+      <div class="stage">
+        <div class="char" id="charDisplay">—</div>
+        <div class="notice" id="notice"></div>
+      </div>
+
+      <div class="options" style="margin-top: 14px;">
+        <button type="button" data-idx="0"><span class="key-hint">1</span><span class="label"></span></button>
+        <button type="button" data-idx="1"><span class="key-hint">2</span><span class="label"></span></button>
+        <button type="button" data-idx="2"><span class="key-hint">3</span><span class="label"></span></button>
+      </div>
+    </section>
+
+    <section class="end" id="endView">
+      <h2>¡Alfabeto completado!</h2>
+      <p style="margin: 0; color: var(--muted);">Repasaste todos los caracteres de esta sesión.</p>
+      <button type="button" id="restartBtn">Jugar de nuevo</button>
+    </section>
+  </main>
+
+  <script>
+    // Cambia solo este objeto para reutilizar la página con otro alfabeto.
+    const ALPHABET = {
+      name: "Alfabeto Georgiano",
+      delayMs: 1500,
+      items: [
+		{ "char": "ა", value: "a" },
+		{ "char": "ბ", value: "b" },
+		{ "char": "გ", value: "g" },
+		{ "char": "დ", value: "d" },
+		{ "char": "ე", value: "e" },
+		{ "char": "ვ", value: "v" },
+		{ "char": "ზ", value: "z" },
+		{ "char": "თ", value: "t" },
+		{ "char": "ი", value: "i" },
+		{ "char": "კ", value: "k'" },
+		{ "char": "ლ", value: "l" },
+		{ "char": "მ", value: "m" },
+		{ "char": "ნ", value: "n" },
+		{ "char": "ო", value: "o" },
+		{ "char": "პ", value: "p'" },
+		{ "char": "ჟ", value: "zh" },
+		{ "char": "რ", value: "r" },
+		{ "char": "ს", value: "s" },
+		{ "char": "ტ", value: "t'" },
+		{ "char": "უ", value: "u" },
+		{ "char": "ფ", value: "p" },
+		{ "char": "ქ", value: "k" },
+		{ "char": "ღ", value: "gh" },
+		{ "char": "ყ", value: "q'" },
+		{ "char": "შ", value: "sh" },
+		{ "char": "ჩ", value: "ch" },
+		{ "char": "ც", value: "ts" },
+		{ "char": "ძ", value: "dz" },
+		{ "char": "წ", value: "ts'" },
+		{ "char": "ჭ", value: "ch'" },
+		{ "char": "ხ", value: "kh" },
+		{ "char": "ჯ", value: "j" },
+		{ "char": "ჰ", value: "h" }
+      ]
+    };
+
+    const el = {
+      title: document.getElementById("title"),
+      progress: document.getElementById("progress"),
+      char: document.getElementById("charDisplay"),
+      notice: document.getElementById("notice"),
+      quizView: document.getElementById("quizView"),
+      endView: document.getElementById("endView"),
+      restartBtn: document.getElementById("restartBtn"),
+      optionBtns: Array.from(document.querySelectorAll(".options button"))
+    };
+
+    let deck = [];
+    let currentIndex = 0;
+    let currentOptions = [];
+    let locked = false;
+    let timer = null;
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickOptions(targetItem) {
+      const pool = ALPHABET.items
+        .map(item => item.value)
+        .filter((v, i, self) => v !== targetItem.value && self.indexOf(v) === i);
+      const distractors = shuffle(pool).slice(0, 2);
+      return shuffle([targetItem.value, ...distractors]);
+    }
+
+    function resetOptionStyles() {
+      el.optionBtns.forEach(btn => {
+        btn.classList.remove("correct", "wrong");
+        btn.disabled = false;
+      });
+    }
+
+    function renderRound() {
+      clearTimeout(timer);
+      locked = false;
+      resetOptionStyles();
+      el.notice.textContent = "";
+
+      if (currentIndex >= deck.length) {
+        el.progress.textContent = `${deck.length} / ${deck.length}`;
+        el.quizView.classList.add("hidden");
+        el.endView.classList.add("active");
+        return;
+      }
+
+      const item = deck[currentIndex];
+      currentOptions = pickOptions(item);
+
+      el.progress.textContent = `${currentIndex + 1} / ${deck.length}`;
+      el.char.textContent = item.char;
+      el.optionBtns.forEach((btn, idx) => {
+        btn.querySelector(".label").textContent = currentOptions[idx] ?? "";
+      });
+    }
+
+    function chooseOption(idx) {
+      if (locked || currentIndex >= deck.length) return;
+      const chosen = currentOptions[idx];
+      const target = deck[currentIndex].value;
+      const btn = el.optionBtns[idx];
+
+      // Limpia rojos previos al pulsar una nueva opción
+      el.optionBtns.forEach(b => b.classList.remove("wrong"));
+
+      if (chosen === target) {
+        locked = true;
+        btn.classList.add("correct");
+        el.optionBtns.forEach(b => { b.disabled = true; });
+        el.notice.textContent = `¡Correcto! (${target})`;
+        timer = setTimeout(() => {
+          currentIndex += 1;
+          renderRound();
+        }, ALPHABET.delayMs);
+      } else {
+        btn.classList.add("wrong");
+        el.notice.textContent = "";
+      }
+    }
+
+    function startGame() {
+      clearTimeout(timer);
+      locked = false;
+      currentIndex = 0;
+      deck = shuffle(ALPHABET.items);
+      el.title.textContent = ALPHABET.name;
+      document.title = ALPHABET.name;
+      el.endView.classList.remove("active");
+      el.quizView.classList.remove("hidden");
+      renderRound();
+    }
+
+    el.optionBtns.forEach(btn => {
+      btn.addEventListener("click", () => chooseOption(Number(btn.dataset.idx)));
+    });
+
+    el.restartBtn.addEventListener("click", startGame);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+      if (e.key === "1") chooseOption(0);
+      if (e.key === "2") chooseOption(1);
+      if (e.key === "3") chooseOption(2);
+    });
+
+    startGame();
+  </script>
+</body>
+</html>
