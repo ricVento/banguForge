@@ -61,7 +61,7 @@
       margin: 0;
       color: var(--text);
       font-size: 1.05rem;
-      font-weight: 700;
+      font-weight: 400;
     }
 
     .stage {
@@ -78,8 +78,8 @@
     }
 
     .char {
-      font-size: clamp(4.2rem, 18vw, 6.4rem);
-	  font-family: "Noto Serif Georgian", serif;
+      font-family: "Noto Serif Georgian", serif; /**************** CHANGE FONT-FAMILY */
+	  font-size: clamp(4.2rem, 18vw, 6.4rem);
       line-height: 1.1;
       user-select: none;
     }
@@ -87,7 +87,7 @@
     .notice {
       min-height: 1.5rem;
       font-size: 1rem;
-      font-weight: 700;
+      font-weight: 400;
       color: #4ade80;
     }
 
@@ -103,8 +103,8 @@
       padding: 14px 10px;
       background: #334155;
       color: var(--text);
-      font-size: 1.05rem;
-      font-weight: 700;
+      font-size: 1.5rem;
+      font-weight: 400;
       cursor: pointer;
       touch-action: manipulation;
     }
@@ -127,7 +127,7 @@
     .key-hint {
       display: block;
 	  visibility: hidden;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 500;
       color: var(--muted);
       margin-bottom: 4px;
@@ -177,44 +177,44 @@
   </main>
 
   <script>
-    // Cambia solo este objeto para reutilizar la página con otro alfabeto.
+    // Cambia solo este objeto para reutilizar la página con otro alfabeto. Las opciones son configurables.
     const ALPHABET = {
       name: "Alfabeto Georgiano",
-      delayMs: 1500,
+      delayMs: 1000,
       items: [
-		{ "char": "ა", value: "a" },
-		{ "char": "ბ", value: "b" },
-		{ "char": "გ", value: "g" },
-		{ "char": "დ", value: "d" },
-		{ "char": "ე", value: "e" },
-		{ "char": "ვ", value: "v" },
-		{ "char": "ზ", value: "z" },
-		{ "char": "თ", value: "t" },
-		{ "char": "ი", value: "i" },
-		{ "char": "კ", value: "k'" },
-		{ "char": "ლ", value: "l" },
-		{ "char": "მ", value: "m" },
-		{ "char": "ნ", value: "n" },
-		{ "char": "ო", value: "o" },
-		{ "char": "პ", value: "p'" },
-		{ "char": "ჟ", value: "zh" },
-		{ "char": "რ", value: "r" },
-		{ "char": "ს", value: "s" },
-		{ "char": "ტ", value: "t'" },
-		{ "char": "უ", value: "u" },
-		{ "char": "ფ", value: "p" },
-		{ "char": "ქ", value: "k" },
-		{ "char": "ღ", value: "gh" },
-		{ "char": "ყ", value: "q'" },
-		{ "char": "შ", value: "sh" },
-		{ "char": "ჩ", value: "ch" },
-		{ "char": "ც", value: "ts" },
-		{ "char": "ძ", value: "dz" },
-		{ "char": "წ", value: "ts'" },
-		{ "char": "ჭ", value: "ch'" },
-		{ "char": "ხ", value: "kh" },
-		{ "char": "ჯ", value: "j" },
-		{ "char": "ჰ", value: "h" }
+		{ "char": "ა", value: "a", options: ["პ", "კ", "ჰ"] },
+		{ "char": "ბ", value: "b", options: ["გ", "ვ", "პ"] },
+		{ "char": "გ", value: "g", options: ["ვ", "ბ", "კ"] },
+		{ "char": "დ", value: "d", options: ["ღ", "ლ", "მ"] },
+		{ "char": "ე", value: "e", options: ["ვ", "კ", "ც"] },
+		{ "char": "ვ", value: "v", options: ["გ", "ე", "კ"] },
+		{ "char": "ზ", value: "z", options: ["ხ", "რ", "ჭ"] },
+		{ "char": "თ", value: "t", options: ["ქ", "ო", "ლ"] },
+		{ "char": "ი", value: "i", options: ["ს", "ც", "უ"] },
+		{ "char": "კ", value: "k'", options: ["ვ", "გ", "პ"] },
+		{ "char": "ლ", value: "l", options: ["ღ", "მ", "დ"] },
+		{ "char": "მ", value: "m", options: ["შ", "წ", "ნ"] },
+		{ "char": "ნ", value: "n", options: ["ს", "მ", "უ"] },
+		{ "char": "ო", value: "o", options: ["თ", "ფ", "ღ"] },
+		{ "char": "პ", value: "p'", options: ["ა", "ბ", "კ"] },
+		{ "char": "ჟ", value: "ʒ", options: ["ჯ", "ყ", "ჭ"] },
+		{ "char": "რ", value: "r", options: ["ხ", "ზ", "ს"] },
+		{ "char": "ს", value: "s", options: ["ნ", "ი", "რ"] },
+		{ "char": "ტ", value: "t'", options: ["ც", "უ", "ფ"] },
+		{ "char": "უ", value: "u", options: ["ც", "ნ", "ტ"] },
+		{ "char": "ფ", value: "p", options: ["თ", "ო", "ყ"] },
+		{ "char": "ქ", value: "k", options: ["თ", "ც", "ძ"] },
+		{ "char": "ღ", value: "ʁ", options: ["ლ", "დ", "მ"] },
+		{ "char": "ყ", value: "q'", options: ["ჟ", "ჯ", "ფ"] },
+		{ "char": "შ", value: "ʃ", options: ["მ", "წ", "ჭ"] },
+		{ "char": "ჩ", value: "tʃ", options: ["ძ", "ხ", "ც"] },
+		{ "char": "ც", value: "ts", options: ["უ", "ე", "ქ"] },
+		{ "char": "ძ", value: "dz", options: ["ჩ", "ქ", "ხ"] },
+		{ "char": "წ", value: "ts'", options: ["შ", "მ", "ჭ"] },
+		{ "char": "ჭ", value: "tʃ'", options: ["ჟ", "წ", "ზ"] },
+		{ "char": "ხ", value: "χ", options: ["ზ", "რ", "ჩ"] },
+		{ "char": "ჯ", value: "dʒ", options: ["ჟ", "ყ", "ქ"] },
+		{ "char": "ჰ", value: "h", options: ["ა", "პ", "კ"] }
       ]
     };
 
@@ -244,7 +244,28 @@
       return copy;
     }
 
+    function resolveOptionValue(opt) {
+      const matchedItem = ALPHABET.items.find(item => item.char === opt);
+      return matchedItem ? matchedItem.value : opt;
+    }
+
     function pickOptions(targetItem) {
+      if (Array.isArray(targetItem.options) && targetItem.options.length > 0) {
+        const closedPool = targetItem.options
+          .map(resolveOptionValue)
+          .filter((v, i, self) => v && v !== targetItem.value && self.indexOf(v) === i);
+        const distractors = shuffle(closedPool).slice(0, 2);
+
+        if (distractors.length < 2) {
+          const fallbackPool = ALPHABET.items
+            .map(item => item.value)
+            .filter(v => v !== targetItem.value && !distractors.includes(v));
+          distractors.push(...shuffle(fallbackPool).slice(0, 2 - distractors.length));
+        }
+
+        return shuffle([targetItem.value, ...distractors]);
+      }
+
       const pool = ALPHABET.items
         .map(item => item.value)
         .filter((v, i, self) => v !== targetItem.value && self.indexOf(v) === i);
@@ -295,7 +316,7 @@
         locked = true;
         btn.classList.add("correct");
         el.optionBtns.forEach(b => { b.disabled = true; });
-        el.notice.textContent = `¡Correcto! (${target})`;
+        el.notice.textContent = `¡Correcto!`;
         timer = setTimeout(() => {
           currentIndex += 1;
           renderRound();
