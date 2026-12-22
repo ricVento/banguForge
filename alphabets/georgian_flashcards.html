@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian&display=swap" rel="stylesheet">    
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian&display=swap" rel="stylesheet">      
   <title>Alfabeto Georgiano</title>
   <style>
     :root {
@@ -83,6 +83,8 @@
       align-items: center;
       font-size: 0.85rem;
       color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .health {
@@ -141,8 +143,9 @@
 
     .actions {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
+      margin-top: 16px;
     }
 
     button {
@@ -162,13 +165,14 @@
     }
 
     button:disabled {
-      opacity: 0.55;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
-    .btn-again { background: #7f1d1d; border-color: #991b1b; }
-    .btn-show  { background: #0369a1; border-color: #0284c7; }
-    .btn-next  { background: #166534; border-color: #15803d; }
+    .btn-q0 { background: #7f1d1d; border-color: #991b1b; }
+    .btn-q1 { background: #854d0e; border-color: #a16207; }
+    .btn-q2 { background: #0369a1; border-color: #0284c7; }
+    .btn-q3 { background: #166534; border-color: #15803d; }
 
     .btn-primary {
       width: 100%;
@@ -220,10 +224,10 @@
 
     <section class="card">
       <div class="card-header">
-        <span id="mIndexLabel">Olvido: 0</span>
+        <span id="srsMetaLabel">Int: 0m · Rep: 0 · EF: 2.50</span>
         <div class="health">
           <span class="light yellow" id="healthLight"></span>
-          <span id="healthText">Promedio: 0.0</span>
+          <span id="healthText">Vencidas: 0</span>
         </div>
       </div>
 
@@ -233,19 +237,20 @@
           <div class="answer" id="answerDisplay"></div>
         </div>
 
-        <div class="actions" style="margin-top: 16px;">
-          <button class="btn-again" id="againBtn" type="button">again</button>
-          <button class="btn-show" id="showBtn" type="button">show</button>
-          <button class="btn-next" id="nextBtn" type="button">next</button>
+        <div class="actions">
+          <button class="btn-q0" id="q0Btn" type="button" disabled>Fallo</button>
+          <button class="btn-q1" id="q1Btn" type="button" disabled>Difícil</button>
+          <button class="btn-q2" id="q2Btn" type="button" disabled>Bien</button>
+          <button class="btn-q3" id="q3Btn" type="button" disabled>Fácil</button>
         </div>
       </div>
 
       <div class="finished" id="finishedView">
         <h2>Sesión completada</h2>
-        <p style="color: var(--muted); margin: 0;">
-          Se reordenará el mazo según el indice de memoria actual para el próximo repaso.
+        <p style="color: var(--muted); margin: 0;" id="finishedSummary">
+          No hay tarjetas vencidas por ahora.
         </p>
-        <button class="btn-primary" id="restartBtn" type="button">Nuevo repaso</button>
+        <button class="btn-primary" id="restartBtn" type="button">Repasar de nuevo</button>
       </div>
     </section>
   </main>
@@ -254,7 +259,7 @@
     {
       "id": "georgiano-basico",
       "name": "Alfabeto Georgiano",
-      "delayMs": 1500,
+      "delayMs": 2000,
       "cards": [
 		{ "char": "ა", "transliteration": "a" },
 		{ "char": "ბ", "transliteration": "b" },
@@ -294,39 +299,67 @@
   </script>
 
   <script>
-    const NEAR_AVG_TOLERANCE = 0.5;
     const DEFAULT_DELAY_MS = 1500;
+    const MAX_INTERVAL_MIN = 4 * 60; // 4 horas = 240 minutos
+    const DEFAULT_EASE = 2.5;
 
     const el = {
       title: document.getElementById("alphabetTitle"),
       reviewed: document.getElementById("reviewedCount"),
       remaining: document.getElementById("remainingCount"),
-      mIndex: document.getElementById("mIndexLabel"),
+      srsMeta: document.getElementById("srsMetaLabel"),
       healthLight: document.getElementById("healthLight"),
       healthText: document.getElementById("healthText"),
       char: document.getElementById("charDisplay"),
       answer: document.getElementById("answerDisplay"),
       sessionView: document.getElementById("sessionView"),
       finishedView: document.getElementById("finishedView"),
-      againBtn: document.getElementById("againBtn"),
-      showBtn: document.getElementById("showBtn"),
-      nextBtn: document.getElementById("nextBtn"),
+      finishedSummary: document.getElementById("finishedSummary"),
+      q0Btn: document.getElementById("q0Btn"),
+      q1Btn: document.getElementById("q1Btn"),
+      q2Btn: document.getElementById("q2Btn"),
+      q3Btn: document.getElementById("q3Btn"),
       restartBtn: document.getElementById("restartBtn"),
       clearBtn: document.getElementById("clearBtn")
     };
 
     const rawConfig = JSON.parse(document.getElementById("alphabet-data").textContent);
-    const STORAGE_KEY = `mindex_progress_${rawConfig.id}`;
-    const DELAY_MS = Number.isFinite(rawConfig.delayMs) ? rawConfig.delayMs : DEFAULT_DELAY_MS;
+    const STORAGE_KEY = `srs_progress_${rawConfig.id}`;
+    const DELAY_MS = Math.max(1500, Number.isFinite(rawConfig.delayMs) ? rawConfig.delayMs : DEFAULT_DELAY_MS);
 
     let state = {
       cards: [],
       queue: [],
       reviewedCount: 0,
-      sessionAvg: 0,
-      isLocked: false,
-      delayTimer: null
+      canRate: false,
+      revealTimer: null
     };
+
+    function calcularRepaso(tarjeta, calidad) {
+      // calidad: 0 = Fallo, 1 = Difícil, 2 = Bien, 3 = Fácil
+      const AHORA = Date.now();
+      const MINUTO = 60 * 1000;
+
+      if (calidad === 0) {
+        tarjeta.repeticiones = 0;
+        tarjeta.intervalo = 1; // 1 minuto
+        tarjeta.facilidad = Math.max(1.3, tarjeta.facilidad - 0.2);
+      } else {
+        if (tarjeta.repeticiones === 0) {
+          tarjeta.intervalo = calidad === 1 ? 5 : calidad === 2 ? 15 : 60;
+        } else {
+          const bonus = calidad === 1 ? 1.2 : calidad === 2 ? tarjeta.facilidad : tarjeta.facilidad * 1.5;
+          tarjeta.intervalo = Math.round(tarjeta.intervalo * bonus);
+        }
+        tarjeta.repeticiones += 1;
+        if (calidad === 1) tarjeta.facilidad = Math.max(1.3, tarjeta.facilidad - 0.1);
+        if (calidad === 3) tarjeta.facilidad += 0.15;
+      }
+
+      tarjeta.intervalo = Math.min(MAX_INTERVAL_MIN, Math.max(1, tarjeta.intervalo));
+      tarjeta.proximo_repaso = AHORA + (tarjeta.intervalo * MINUTO);
+      return tarjeta;
+    }
 
     function readProgressMap() {
       try {
@@ -340,74 +373,109 @@
     }
 
     function writeProgressMap() {
-      const map = {};
-      for (const card of state.cards) {
-        map[card.char] = card.mIndex;
+      try {
+        const map = {};
+        for (const card of state.cards) {
+          map[card.char] = {
+            repeticiones: card.repeticiones,
+            intervalo: card.intervalo,
+            facilidad: card.facilidad,
+            proximo_repaso: card.proximo_repaso
+          };
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      } catch (_) {
+        // Ignora errores de cuota o modo privado restringido
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-    }
-
-    function shuffle(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
     }
 
     function initCards() {
       const progressMap = readProgressMap();
-      state.cards = rawConfig.cards.map(c => ({
-        char: c.char,
-        transliteration: c.transliteration,
-        mIndex: Number.isFinite(Number(progressMap[c.char])) ? Number(progressMap[c.char]) : 0
-      }));
+      const now = Date.now();
+
+      state.cards = rawConfig.cards.map(c => {
+        const saved = progressMap[c.char] || {};
+        return {
+          char: c.char,
+          transliteration: c.transliteration,
+          repeticiones: Number.isFinite(Number(saved.repeticiones)) ? Number(saved.repeticiones) : 0,
+          intervalo: Number.isFinite(Number(saved.intervalo)) ? Math.min(MAX_INTERVAL_MIN, Number(saved.intervalo)) : 0,
+          facilidad: Number.isFinite(Number(saved.facilidad)) ? Math.max(1.3, Number(saved.facilidad)) : DEFAULT_EASE,
+          proximo_repaso: Number.isFinite(Number(saved.proximo_repaso)) ? Number(saved.proximo_repaso) : now
+        };
+      });
+
       el.title.textContent = rawConfig.name || rawConfig.id;
       document.title = rawConfig.name || rawConfig.id;
     }
 
-    function computeAverageMIndex() {
-      if (!state.cards.length) return 0;
-      const total = state.cards.reduce((sum, c) => sum + c.mIndex, 0);
-      return total / state.cards.length;
+    function formatInterval(minutes) {
+      if (minutes < 60) return `${minutes}m`;
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return m ? `${h}h ${m}m` : `${h}h`;
     }
 
-    function buildOrderedQueue() {
-      const groups = new Map();
-      state.cards.forEach((card, idx) => {
-        if (!groups.has(card.mIndex)) groups.set(card.mIndex, []);
-        groups.get(card.mIndex).push(idx);
-      });
+    function buildDueQueue(includeFuture = false) {
+      const now = Date.now();
+      const indexed = state.cards.map((card, idx) => ({ card, idx }));
 
-      const sortedKeys = Array.from(groups.keys()).sort((a, b) => b - a);
-      const queue = [];
-      for (const k of sortedKeys) {
-        queue.push(...shuffle(groups.get(k)));
+      const due = indexed
+        .filter(({ card }) => card.proximo_repaso <= now)
+        .sort((a, b) => a.card.proximo_repaso - b.card.proximo_repaso)
+        .map(({ idx }) => idx);
+
+      if (due.length > 0 || !includeFuture) {
+        return due;
       }
-      return queue;
+
+      return indexed
+        .sort((a, b) => a.card.proximo_repaso - b.card.proximo_repaso)
+        .map(({ idx }) => idx);
     }
 
-    function updateHealthIndicator(mIndex) {
-      const avg = state.sessionAvg;
-      const diff = mIndex - avg;
+    function updateDueIndicator(card) {
+      const now = Date.now();
+      const dueCount = state.cards.filter(c => c.proximo_repaso <= now).length;
+      const isDue = card ? card.proximo_repaso <= now : false;
 
       el.healthLight.classList.remove("green", "yellow", "red");
-      if (Math.abs(diff) <= NEAR_AVG_TOLERANCE) {
-        el.healthLight.classList.add("yellow");
-      } else if (mIndex > avg) {
+      if (!card) {
+        el.healthLight.classList.add("green");
+      } else if (isDue && card.repeticiones === 0) {
         el.healthLight.classList.add("red");
+      } else if (isDue) {
+        el.healthLight.classList.add("yellow");
       } else {
         el.healthLight.classList.add("green");
       }
-      el.healthText.textContent = `Promedio: ${avg.toFixed(1)}`;
+
+      el.healthText.textContent = `Vencidas: ${dueCount}`;
+    }
+
+    function setRatingButtonsEnabled(enabled) {
+      state.canRate = enabled;
+      el.q0Btn.disabled = !enabled;
+      el.q1Btn.disabled = !enabled;
+      el.q2Btn.disabled = !enabled;
+      el.q3Btn.disabled = !enabled;
     }
 
     function renderCard() {
+      clearTimeout(state.revealTimer);
+      setRatingButtonsEnabled(false);
+
       el.reviewed.textContent = `Repasadas: ${state.reviewedCount}`;
       el.remaining.textContent = `Faltan: ${state.queue.length}`;
 
       if (state.queue.length === 0) {
+        const nextCard = [...state.cards].sort((a, b) => a.proximo_repaso - b.proximo_repaso)[0];
+        const diffMin = nextCard ? Math.max(0, Math.ceil((nextCard.proximo_repaso - Date.now()) / 60000)) : 0;
+        el.finishedSummary.textContent = diffMin > 0
+          ? `Próximo repaso vencido en ~${formatInterval(diffMin)}. Puedes forzar otro repaso ahora.`
+          : "Todas las tarjetas han sido repasadas.";
+
+        updateDueIndicator(null);
         el.sessionView.classList.add("hidden");
         el.finishedView.classList.add("active");
         return;
@@ -417,57 +485,42 @@
       el.char.textContent = card.char;
       el.answer.textContent = card.transliteration;
       el.answer.classList.remove("visible");
-      el.mIndex.textContent = `mIndex: ${card.mIndex}`;
-      updateHealthIndicator(card.mIndex);
-    }
+      el.srsMeta.textContent = `Int: ${formatInterval(card.intervalo)} · Rep: ${card.repeticiones} · EF: ${card.facilidad.toFixed(2)}`;
+      updateDueIndicator(card);
 
-    function lockAndAdvance(showAnswer) {
-      state.isLocked = true;
-      if (showAnswer) {
+      state.revealTimer = setTimeout(() => {
         el.answer.classList.add("visible");
-      }
-      state.delayTimer = setTimeout(() => {
-        state.isLocked = false;
-        renderCard();
+        setRatingButtonsEnabled(true);
       }, DELAY_MS);
     }
 
-    function onAgain() {
-      if (state.isLocked || state.queue.length === 0) return;
+    function rateCard(calidad) {
+      if (!state.canRate || state.queue.length === 0) return;
+
       const idx = state.queue.shift();
       const card = state.cards[idx];
 
-      card.mIndex += 2;
-      writeProgressMap();
-      state.queue.push(idx);
-      lockAndAdvance(true);
-    }
-
-    function onShow() {
-      if (state.isLocked || state.queue.length === 0) return;
-      const idx = state.queue.shift();
-      const card = state.cards[idx];
-
-      card.mIndex += 1;
+      calcularRepaso(card, calidad);
       state.reviewedCount += 1;
       writeProgressMap();
-      lockAndAdvance(true);
-    }
 
-    function onNext() {
-      if (state.isLocked || state.queue.length === 0) return;
-      state.queue.shift();
-      state.reviewedCount += 1;
-      el.answer.classList.remove("visible");
+      // Si fallaste, reencola la tarjeta al final de la sesión activa para reforzarla pronto
+      if (calidad === 0) {
+        state.queue.push(idx);
+      }
+
       renderCard();
     }
 
-    function startSession() {
-      clearTimeout(state.delayTimer);
-      state.isLocked = false;
+    function startSession(includeFuture = false) {
+      clearTimeout(state.revealTimer);
       state.reviewedCount = 0;
-      state.sessionAvg = computeAverageMIndex();
-      state.queue = buildOrderedQueue();
+      state.queue = buildDueQueue(includeFuture);
+
+      // Si no hay vencidas al cargar, arranca una sesión ordenada por próximo repaso
+      if (state.queue.length === 0 && !includeFuture && state.cards.length > 0) {
+        state.queue = buildDueQueue(true);
+      }
 
       el.finishedView.classList.remove("active");
       el.sessionView.classList.remove("hidden");
@@ -475,42 +528,41 @@
     }
 
     function clearProgress() {
-      clearTimeout(state.delayTimer);
-      localStorage.removeItem(STORAGE_KEY);
+      clearTimeout(state.revealTimer);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
       initCards();
-      startSession();
+      startSession(false);
     }
 
-    el.againBtn.addEventListener("click", onAgain);
-    el.showBtn.addEventListener("click", onShow);
-    el.nextBtn.addEventListener("click", onNext);
-    el.restartBtn.addEventListener("click", startSession);
+    el.q0Btn.addEventListener("click", () => rateCard(0));
+    el.q1Btn.addEventListener("click", () => rateCard(1));
+    el.q2Btn.addEventListener("click", () => rateCard(2));
+    el.q3Btn.addEventListener("click", () => rateCard(3));
+    el.restartBtn.addEventListener("click", () => startSession(true));
     el.clearBtn.addEventListener("click", clearProgress);
-	
-    document.addEventListener("keydown", (e) => {
-      if (e.repeat || state.isLocked) return;
 
-      // Si la sesión terminó, Enter o Espacio reinician el repaso
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+
       if (state.queue.length === 0) {
         if (e.code === "Space" || e.key === "Enter") {
           e.preventDefault();
-          startSession();
+          startSession(true);
         }
         return;
       }
 
-      if (e.code === "Space" || e.key === "2") {
-        e.preventDefault();
-        onShow();
-      } else if (e.key === "1" || e.key.toLowerCase() === "a") {
-        onAgain();
-      } else if (e.key === "3" || e.key.toLowerCase() === "n") {
-        onNext();
-      }
-    });	
+      if (!state.canRate) return;
+      if (e.key === "1") rateCard(0);
+      else if (e.key === "2") rateCard(1);
+      else if (e.key === "3") rateCard(2);
+      else if (e.key === "4") rateCard(3);
+    });
 
     initCards();
-    startSession();
+    startSession(false);
   </script>
 </body>
 </html>

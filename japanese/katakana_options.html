@@ -304,7 +304,7 @@
         locked = true;
         btn.classList.add("correct");
         el.optionBtns.forEach(b => { b.disabled = true; });
-        el.notice.textContent = `¡Correcto! (${target})`;
+        el.notice.textContent = `¡Correcto!`;
         timer = setTimeout(() => {
           currentIndex += 1;
           renderRound();
